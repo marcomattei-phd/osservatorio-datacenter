@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Osservatorio Data Center Italia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ============================================================
+   AGGIORNA LE POLITICHE QUI SOTTO, nel blocco <script id="data">
+   ============================================================ */
+
+:root {
+  --bg: #F7F5F0;
+  --surface: #FFFFFF;
+  --surface2: #F0EDE6;
+  --border: rgba(0,0,0,0.08);
+  --border-med: rgba(0,0,0,0.14);
+  --text: #1A1916;
+  --text2: #6B6860;
+  --text3: #9A9890;
+  --accent: #1B4FD8;
+  --accent-light: #E8EEFB;
+  --green: #2D6A2D;
+  --green-light: #E8F4E8;
+  --amber: #8B5A00;
+  --amber-light: #FEF3E0;
+  --red: #8B1A1A;
+  --red-light: #FDEAEA;
+  --blue: #1B4FD8;
+  --blue-light: #E8EEFB;
+  --font-serif: 'DM Serif Display', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; }
+
+/* NAV */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between; height: 56px;
+}
+.nav-brand { font-family: var(--font-serif); font-size: 18px; color: var(--text); letter-spacing: -0.3px; }
+.nav-brand span { color: var(--accent); }
+.nav-links { display: flex; gap: 0; }
+.nav-links a {
+  font-size: 13px; color: var(--text2); text-decoration: none;
+  padding: 6px 14px; border-radius: 6px; transition: all .15s;
+}
+.nav-links a:hover, .nav-links a.active { background: var(--surface2); color: var(--text); }
+
+/* HERO */
+.hero {
+  padding: 5rem 2rem 3rem;
+  max-width: 860px; margin: 0 auto;
+}
+.hero h1 {
+  font-family: var(--font-serif); font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.1; letter-spacing: -1px; color: var(--text); margin-bottom: 1rem;
+}
+.hero h1 em { font-style: italic; color: var(--accent); }
+.hero p { font-size: 16px; color: var(--text2); max-width: 560px; line-height: 1.7; margin-bottom: 1.5rem; }
+.hero-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.hero-tag {
+  font-size: 11px; letter-spacing: .5px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 20px;
+  border: 1px solid var(--border-med); color: var(--text2);
+}
+
+/* SECTIONS */
+section { padding: 3rem 2rem; max-width: 1100px; margin: 0 auto; }
+section + section { padding-top: 0; }
+.section-label {
+  font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* KPI ROW */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.kpi-val { font-size: 32px; font-weight: 300; color: var(--text); letter-spacing: -1px; }
+.kpi-label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+/* CHART GRID */
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 20px;
+}
+.chart-card.full { grid-column: 1 / -1; }
+.chart-title { font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.leg-sq { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+/* ACTIVITY FEED */
+.feed { display: flex; flex-direction: column; }
+.feed-row {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background .1s;
+}
+.feed-row:last-child { border-bottom: none; }
+.feed-row:hover { background: var(--surface2); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
+.feed-year { font-size: 11px; color: var(--text3); min-width: 30px; }
+.feed-title { font-size: 13px; color: var(--text); flex: 1; line-height: 1.3; }
+.feed-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+
+/* FILTERS */
+.filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center;
+}
+.filter-bar select, .filter-bar input {
+  font-family: var(--font-sans); font-size: 13px;
+  padding: 7px 12px; border-radius: 8px;
+  border: 1px solid var(--border-med);
+  background: var(--surface); color: var(--text);
+  outline: none; appearance: none; -webkit-appearance: none;
+  cursor: pointer;
+}
+.filter-bar select:focus, .filter-bar input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(27,79,216,0.1);
+}
+.filter-bar input { flex: 1; min-width: 180px; }
+.filter-bar .clear {
+  font-size: 13px; padding: 7px 12px; border-radius: 8px;
+  border: 1px solid var(--border-med); background: transparent;
+  color: var(--text2); cursor: pointer; font-family: var(--font-sans);
+}
+.filter-bar .clear:hover { background: var(--surface2); }
+.results-info { font-size: 13px; color: var(--text2); margin-bottom: 1rem; }
+.results-info strong { color: var(--text); }
+
+/* POLICY CARDS */
+.policy-grid { display: flex; flex-direction: column; gap: 8px; }
+.policy-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 20px;
+  cursor: pointer; transition: border-color .15s, transform .1s;
+}
+.policy-card:hover { border-color: var(--border-med); transform: translateY(-1px); }
+.pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.pc-title { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.4; }
+.pc-badges { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.pc-meta { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.pc-summary { font-size: 13px; color: var(--text2); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc-footer { margin-top: 10px; font-size: 12px; color: var(--text3); }
+
+/* EMPTY */
+.empty { text-align: center; padding: 3rem; color: var(--text2); font-size: 14px; }
+
+/* MODAL OVERLAY */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.45);
+  align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border-radius: var(--radius-lg);
+  max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto;
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-header { padding: 24px 24px 0; }
+.modal-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.modal-title { font-family: var(--font-serif); font-size: 22px; line-height: 1.2; letter-spacing: -.3px; margin-bottom: 8px; }
+.modal-meta { font-size: 13px; color: var(--text2); }
+.modal-body { padding: 20px 24px; }
+.modal-section-label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.modal-summary { font-size: 15px; line-height: 1.75; color: var(--text); margin-bottom: 1.5rem; }
+.modal-footer { padding: 16px 24px 24px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent); color: white; font-family: var(--font-sans);
+  font-size: 13px; font-weight: 500; padding: 9px 18px;
+  border-radius: 8px; border: none; cursor: pointer; text-decoration: none;
+  transition: opacity .15s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-secondary {
+  font-size: 13px; color: var(--text2); background: transparent;
+  border: 1px solid var(--border-med); padding: 9px 16px;
+  border-radius: 8px; cursor: pointer; font-family: var(--font-sans);
+  transition: background .15s;
+}
+.btn-secondary:hover { background: var(--surface2); }
+
+/* STATUS BADGES */
+.s-vigore { background: var(--green-light); color: var(--green); }
+.s-approvata { background: var(--blue-light); color: var(--blue); }
+.s-proposta { background: var(--amber-light); color: var(--amber); }
+.s-respinta { background: var(--red-light); color: var(--red); }
+.l-nazionale { background: #F1EFE8; color: #444441; }
+.l-regionale { background: #E8EEFB; color: #1B4FD8; }
+.l-ue { background: #EEEDFE; color: #3C3489; }
+.l-comunale { background: #FEF3E0; color: #8B5A00; }
+
+/* FOOTER */
+footer {
+  border-top: 1px solid var(--border); padding: 2rem;
+  text-align: center; font-size: 12px; color: var(--text3);
+  max-width: 1100px; margin: 0 auto;
+}
+
+@media (max-width: 680px) {
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .chart-card.full { grid-column: 1; }
+  .pc-badges { display: none; }
+  nav { padding: 0 1rem; }
+  section { padding: 2rem 1rem; }
+  .hero { padding: 3rem 1rem 2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     DATI — modifica solo questo blocco per aggiornare il sito
+     Ogni politica è un oggetto JavaScript con questi campi:
+       id        → numero univoco (incrementale)
+       titolo    → titolo breve della politica
+       livello   → "Nazionale" | "Regionale" | "Comunale" | "UE"
+       regione   → nome della regione, o "—" se nazionale/UE
+       meccanismo→ tipo di strumento (vedi valori esistenti)
+       stato     → "In vigore" | "Approvata" | "Proposta" | "Respinta"
+       anno      → anno numerico (es. 2024)
+       sommario  → testo esteso della politica (max 4-5 frasi)
+       fonte     → URL al documento ufficiale
+     ============================================================ -->
+<script id="data" type="application/json">
+[
+  {
+    "id": 1,
+    "titolo": "Piano Strategico Nazionale per i Data Center",
+    "livello": "Nazionale",
+    "regione": "—",
+    "meccanismo": "Piano strategico",
+    "stato": "In vigore",
+    "anno": 2024,
+    "sommario": "Il MIMIT ha approvato un piano pluriennale per l'attrazione di investimenti in infrastrutture digitali, definendo criteri energetici minimi e requisiti di localizzazione per i nuovi impianti. Il piano si inserisce nel quadro della strategia europea per il cloud e fissa obiettivi di capacità installata al 2030, con meccanismi di monitoraggio annuale affidati ad AGCOM.",
+    "fonte": "https://www.mimit.gov.it"
+  },
+  {
+    "id": 2,
+    "titolo": "Decreto Aiuti-quater: incentivi ZES per data center",
+    "livello": "Nazionale",
+    "regione": "—",
+    "meccanismo": "Incentivo fiscale",
+    "stato": "In vigore",
+    "anno": 2023,
+    "sommario": "Estende le agevolazioni fiscali delle Zone Economiche Speciali del Mezzogiorno ai data center di medie e grandi dimensioni che investono in regioni del Sud Italia, con aliquota IRES ridotta al 15% per dieci anni. Sono previsti anche incentivi per la formazione di personale tecnico locale e obblighi di rendicontazione sull'impatto occupazionale.",
+    "fonte": "https://www.governo.it"
+  },
+  {
+    "id": 3,
+    "titolo": "Proposta di legge: moratoria costruzioni in aree agricole",
+    "livello": "Nazionale",
+    "regione": "—",
+    "meccanismo": "Moratoria",
+    "stato": "Proposta",
+    "anno": 2025,
+    "sommario": "Disegno di legge presentato al Senato che sospende per 24 mesi il rilascio di autorizzazioni per data center su terreni agricoli classificati di classe I e II. La proposta nasce dal dibattito sull'impatto territoriale dei grandi impianti e prevede una commissione interministeriale per definire criteri localizzativi permanenti.",
+    "fonte": "https://www.senato.it"
+  },
+  {
+    "id": 4,
+    "titolo": "Piano Energetico Regionale Lombardia 2023–2030",
+    "livello": "Regionale",
+    "regione": "Lombardia",
+    "meccanismo": "Requisiti energetici",
+    "stato": "Approvata",
+    "anno": 2023,
+    "sommario": "Il PER lombardo include requisiti specifici per i grandi consumatori di energia, incluse le infrastrutture digitali, con obbligo di copertura da fonti rinnovabili pari al 40% del consumo annuo entro il 2026 e al 70% entro il 2030. Sono previste ispezioni annuali e sanzioni amministrative in caso di mancato rispetto degli obiettivi.",
+    "fonte": "https://www.regione.lombardia.it"
+  },
+  {
+    "id": 5,
+    "titolo": "Protocollo Smart Lombardia — data center ad alta efficienza",
+    "livello": "Regionale",
+    "regione": "Lombardia",
+    "meccanismo": "Piano strategico",
+    "stato": "In vigore",
+    "anno": 2024,
+    "sommario": "Accordo tra Regione Lombardia, Comune di Milano e ARERA per incentivare data center con PUE inferiore a 1.3 attraverso corsie preferenziali negli iter autorizzativi, riducendo i tempi di rilascio da 18 a 4 mesi. Il protocollo prevede anche la valorizzazione del calore di scarto degli impianti per il teleriscaldamento urbano.",
+    "fonte": "https://www.regione.lombardia.it"
+  },
+  {
+    "id": 6,
+    "titolo": "Delibera AGCOM sulle infrastrutture critiche digitali",
+    "livello": "Nazionale",
+    "regione": "—",
+    "meccanismo": "Trasparenza",
+    "stato": "In vigore",
+    "anno": 2022,
+    "sommario": "L'AGCOM ha istituito un registro pubblico delle infrastrutture digitali critiche, inclusi i data center con capacità superiore a 10 MW, con obbligo di rendicontazione annuale dei consumi idrici ed energetici. Il registro è accessibile a ricercatori e giornalisti accreditati e alimenta il cruscotto ministeriale sul consumo energetico del settore ICT.",
+    "fonte": "https://www.agcom.it"
+  },
+  {
+    "id": 7,
+    "titolo": "Piano di sviluppo Puglia Digital Hub",
+    "livello": "Regionale",
+    "regione": "Puglia",
+    "meccanismo": "Incentivo fiscale",
+    "stato": "In vigore",
+    "anno": 2023,
+    "sommario": "La Regione Puglia ha istituito un fondo da 80 milioni di euro per co-finanziare la costruzione di data center green nella ZES Adriatica, con priorità a impianti alimentati da energia solare. Il bando richiede un piano di sostenibilità ambientale certificato e un impegno occupazionale minimo di 50 posti di lavoro qualificato per progetto.",
+    "fonte": "https://www.regione.puglia.it"
+  },
+  {
+    "id": 8,
+    "titolo": "Zonizzazione industrial-digitale area metropolitana Roma",
+    "livello": "Comunale",
+    "regione": "Lazio",
+    "meccanismo": "Zonizzazione",
+    "stato": "Approvata",
+    "anno": 2024,
+    "sommario": "Il Comune di Roma ha approvato una variante al Piano Regolatore che identifica tre zone D5 (industriale-digitale) nell'area est della città, destinate esclusivamente a infrastrutture digitali e data center. La variante prevede obblighi di permeabilità del suolo, verde di compensazione e connessione a reti di teleriscaldamento esistenti.",
+    "fonte": "https://www.comune.roma.it"
+  },
+  {
+    "id": 9,
+    "titolo": "Regolamento consumi idrici — Settimo Torinese",
+    "livello": "Comunale",
+    "regione": "Piemonte",
+    "meccanismo": "Requisiti idrici",
+    "stato": "In vigore",
+    "anno": 2022,
+    "sommario": "Il Comune di Settimo Torinese ha introdotto limiti al prelievo idrico per nuovi impianti produttivi ad alta intensità, inclusi i data center, richiedendo sistemi di raffreddamento adiabatico o a ciclo chiuso. La misura è stata adottata in risposta alla siccità del 2022 e si affianca a incentivi comunali per l'installazione di impianti fotovoltaici.",
+    "fonte": "https://www.comune.settimotorinese.to.it"
+  },
+  {
+    "id": 10,
+    "titolo": "Regolamento Lazio: sportello unico data center",
+    "livello": "Regionale",
+    "regione": "Lazio",
+    "meccanismo": "Zonizzazione",
+    "stato": "In vigore",
+    "anno": 2025,
+    "sommario": "La Regione Lazio ha istituito uno sportello unico per l'autorizzazione di data center, riducendo i tempi da 18 a 6 mesi per impianti con PUE < 1.4 e quota rinnovabile > 60%. Lo sportello coordina ARPA Lazio, ACEA, Rete Ferroviaria Italiana e altri enti per evitare sovrapposizioni procedurali.",
+    "fonte": "https://www.regione.lazio.it"
+  },
+  {
+    "id": 11,
+    "titolo": "Data Act UE — recepimento italiano",
+    "livello": "UE",
+    "regione": "—",
+    "meccanismo": "Trasparenza",
+    "stato": "Proposta",
+    "anno": 2025,
+    "sommario": "Schema di decreto legislativo per il recepimento del Data Act europeo, con obblighi di portabilità e interoperabilità per i fornitori di servizi cloud e i gestori di infrastrutture digitali. Il decreto introduce sanzioni fino al 4% del fatturato globale per i gestori che ostacolano il trasferimento dei dati tra cloud provider.",
+    "fonte": "https://www.mimit.gov.it"
+  },
+  {
+    "id": 12,
+    "titolo": "AI Act: obblighi per infrastrutture di addestramento",
+    "livello": "UE",
+    "regione": "—",
+    "meccanismo": "Requisiti energetici",
+    "stato": "In vigore",
+    "anno": 2026,
+    "sommario": "L'AI Act europeo introduce obblighi specifici per i data center utilizzati per l'addestramento di modelli AI ad alto rischio, inclusi requisiti di rendicontazione energetica e audit di terze parti certificati. I gestori devono pubblicare un'impronta carbonica per ogni ciclo di addestramento superiore a 10^23 FLOPs.",
+    "fonte": "https://digital-strategy.ec.europa.eu"
+  },
+  {
+    "id": 13,
+    "titolo": "Piano Strategico Veneto Digitale 2024",
+    "livello": "Regionale",
+    "regione": "Veneto",
+    "meccanismo": "Piano strategico",
+    "stato": "Approvata",
+    "anno": 2024,
+    "sommario": "Il piano regionale prevede la creazione di un polo data center interoperabile nel Nordest, con incentivi per operatori che garantiscono ridondanza locale e impiego di risorse umane regionali. Sono previste convenzioni con le università venete per programmi di formazione tecnica specializzata.",
+    "fonte": "https://www.regione.veneto.it"
+  },
+  {
+    "id": 14,
+    "titolo": "Consultazione pubblica moratoria idrica Toscana",
+    "livello": "Regionale",
+    "regione": "Toscana",
+    "meccanismo": "Moratoria",
+    "stato": "Proposta",
+    "anno": 2026,
+    "sommario": "La giunta regionale toscana ha avviato una consultazione pubblica su una sospensione temporanea delle autorizzazioni per data center con consumi idrici superiori a 500.000 m³/anno. La consultazione si chiude a settembre 2026 e coinvolge comuni, associazioni ambientaliste e operatori del settore.",
+    "fonte": "https://www.regione.toscana.it"
+  },
+  {
+    "id": 15,
+    "titolo": "PNRR M1C1 — Cloud nazionale e data center PA",
+    "livello": "Nazionale",
+    "regione": "—",
+    "meccanismo": "Piano strategico",
+    "stato": "In vigore",
+    "anno": 2022,
+    "sommario": "La misura M1C1 del PNRR destina 623 milioni di euro alla migrazione al cloud delle pubbliche amministrazioni e alla costruzione del Polo Strategico Nazionale, con requisiti tecnici e di sicurezza per i data center partner. La misura prevede la dismissione dei data center PA non conformi entro il 2026 e la centralizzazione in strutture certificate.",
+    "fonte": "https://www.governo.it"
+  }
+]
+</script>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Osservatorio <span>Data Center</span> Italia</div>
+  <div class="nav-links">
+    <a href="#dashboard" class="active">Dashboard</a>
+    <a href="#database">Database</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Politiche italiane<br>sui <em>data center</em></h1>
+  <p>Un archivio aperto di misure legislative, regolamentari e pianificatorie che riguardano l'insediamento, la gestione e la sostenibilità dei data center in Italia.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Prototipo</span>
+    <span class="hero-tag">Dati esemplificativi</span>
+    <span class="hero-tag">Aggiornato giugno 2026</span>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="section-label">Panoramica</div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-total">—</div>
+      <div class="kpi-label">Politiche archiviate</div>
+      <div class="kpi-sub" id="kpi-years">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-vigore">—</div>
+      <div class="kpi-label">In vigore</div>
+      <div class="kpi-sub" id="kpi-vigore-pct">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-regioni">—</div>
+      <div class="kpi-label">Regioni coinvolte</div>
+      <div class="kpi-sub">su 20 regioni</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-latest">—</div>
+      <div class="kpi-label">Anno più recente</div>
+      <div class="kpi-sub" id="kpi-latest-n">—</div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Stato delle politiche</div>
+      <div class="chart-legend" id="leg-stato"></div>
+      <div style="position:relative;width:100%;height:170px">
+        <canvas id="c-stato" role="img" aria-label="Distribuzione per stato"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Livello di governo</div>
+      <div class="chart-legend" id="leg-livello"></div>
+      <div style="position:relative;width:100%;height:170px">
+        <canvas id="c-livello" role="img" aria-label="Distribuzione per livello"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card full">
+      <div class="chart-title">Meccanismi utilizzati</div>
+      <div style="position:relative;width:100%;height:220px">
+        <canvas id="c-mec" role="img" aria-label="Conteggio per meccanismo"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card full">
+      <div class="chart-title">Attività per anno</div>
+      <div style="position:relative;width:100%;height:130px">
+        <canvas id="c-anno" role="img" aria-label="Numero di politiche per anno"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Ultime aggiunte</div>
+    <div class="feed" id="feed"></div>
+  </div>
+</section>
+
+<!-- DATABASE -->
+<section id="database">
+  <div class="section-label">Database completo</div>
+
+  <div class="filter-bar">
+    <input type="text" id="f-search" placeholder="Cerca titolo, regione, meccanismo…">
+    <select id="f-livello"><option value="">Tutti i livelli</option><option>Nazionale</option><option>Regionale</option><option>Comunale</option><option>UE</option></select>
+    <select id="f-stato"><option value="">Tutti gli stati</option><option>In vigore</option><option>Approvata</option><option>Proposta</option><option>Respinta</option></select>
+    <select id="f-mec"><option value="">Tutti i meccanismi</option><option>Incentivo fiscale</option><option>Moratoria</option><option>Zonizzazione</option><option>Requisiti energetici</option><option>Requisiti idrici</option><option>Trasparenza</option><option>Piano strategico</option></select>
+    <select id="f-anno"><option value="">Tutti gli anni</option></select>
+    <button class="clear" id="f-clear">✕ Azzera</button>
+  </div>
+
+  <div class="results-info" id="results-info"></div>
+  <div class="policy-grid" id="policy-grid"></div>
+</section>
+
+<footer>
+  Osservatorio Data Center Italia · Prototipo · Dati a scopo illustrativo · <a href="#" style="color:inherit">Contribuisci</a>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-badges" id="modal-badges"></div>
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-meta" id="modal-meta"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section-label">Sommario</div>
+      <div class="modal-summary" id="modal-summary"></div>
+    </div>
+    <div class="modal-footer">
+      <a class="btn-primary" id="modal-link" href="#" target="_blank" rel="noopener">
+        Vai al testo ufficiale ↗
+      </a>
+      <button class="btn-secondary" id="modal-close">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const POLICIES = JSON.parse(document.getElementById('data').textContent);
+
+const STATO_COLORS = {
+  'In vigore':  { bg:'#2D6A2D', cls:'s-vigore'   },
+  'Approvata':  { bg:'#1B4FD8', cls:'s-approvata' },
+  'Proposta':   { bg:'#8B5A00', cls:'s-proposta'  },
+  'Respinta':   { bg:'#8B1A1A', cls:'s-respinta'  }
+};
+const LIVELLO_COLORS = {
+  'Nazionale':  { bg:'#888780', cls:'l-nazionale' },
+  'Regionale':  { bg:'#1B4FD8', cls:'l-regionale' },
+  'UE':         { bg:'#3C3489', cls:'l-ue'        },
+  'Comunale':   { bg:'#8B5A00', cls:'l-comunale'  }
+};
+const MEC_COLOR = '#1B4FD8';
+const ANNO_BG   = '#E8EEFB';
+const ANNO_BORDER = '#1B4FD8';
+const GRID_COLOR = 'rgba(0,0,0,0.06)';
+const TEXT_COLOR = '#6B6860';
+
+function count(arr, key) {
+  return arr.reduce((acc, p) => { acc[p[key]] = (acc[p[key]]||0)+1; return acc; }, {});
+}
+function slugStat(s) { return s.toLowerCase().replace(/\s+/g,''); }
+
+/* ── KPI ── */
+function buildKPI() {
+  const total = POLICIES.length;
+  const vigore = POLICIES.filter(p=>p.stato==='In vigore').length;
+  const regioni = new Set(POLICIES.map(p=>p.regione).filter(r=>r!=='—')).size;
+  const anni = POLICIES.map(p=>p.anno);
+  const latest = Math.max(...anni);
+  const latestN = POLICIES.filter(p=>p.anno===latest).length;
+  const minY = Math.min(...anni);
+
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-years').textContent = `${minY}–${latest}`;
+  document.getElementById('kpi-vigore').textContent = vigore;
+  document.getElementById('kpi-vigore-pct').textContent = Math.round(vigore/total*100)+'% del totale';
+  document.getElementById('kpi-regioni').textContent = regioni;
+  document.getElementById('kpi-latest').textContent = latest;
+  document.getElementById('kpi-latest-n').textContent = `${latestN} politi${latestN===1?'ca':'che'}`;
+}
+
+/* ── CHARTS ── */
+function makeLegend(containerId, items) {
+  document.getElementById(containerId).innerHTML = items.map(i=>
+    `<span class="leg"><span class="leg-sq" style="background:${i.color}"></span>${i.label} ${i.val}</span>`
+  ).join('');
+}
+
+function buildCharts() {
+  const stato  = count(POLICIES,'stato');
+  const livello= count(POLICIES,'livello');
+  const mec    = count(POLICIES,'meccanismo');
+  const anno   = count(POLICIES,'anno');
+
+  const statoLabels  = Object.keys(stato);
+  const statoColors  = statoLabels.map(k=>STATO_COLORS[k]?.bg||'#888');
+  makeLegend('leg-stato', statoLabels.map(k=>({color:STATO_COLORS[k]?.bg||'#888',label:k,val:stato[k]})));
+
+  new Chart(document.getElementById('c-stato'),{
+    type:'doughnut',
+    data:{labels:statoLabels,datasets:[{data:statoLabels.map(k=>stato[k]),backgroundColor:statoColors,borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}
+  });
+
+  const livLabels = Object.keys(livello);
+  const livColors = livLabels.map(k=>LIVELLO_COLORS[k]?.bg||'#888');
+  makeLegend('leg-livello', livLabels.map(k=>({color:LIVELLO_COLORS[k]?.bg||'#888',label:k,val:livello[k]})));
+
+  new Chart(document.getElementById('c-livello'),{
+    type:'doughnut',
+    data:{labels:livLabels,datasets:[{data:livLabels.map(k=>livello[k]),backgroundColor:livColors,borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}
+  });
+
+  const mecSorted = Object.entries(mec).sort((a,b)=>b[1]-a[1]);
+  new Chart(document.getElementById('c-mec'),{
+    type:'bar',
+    data:{
+      labels:mecSorted.map(e=>e[0]),
+      datasets:[{data:mecSorted.map(e=>e[1]),backgroundColor:MEC_COLOR,borderRadius:4,borderSkipped:false}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:GRID_COLOR},ticks:{color:TEXT_COLOR,font:{size:11},stepSize:1},border:{display:false}},
+        y:{grid:{display:false},ticks:{color:TEXT_COLOR,font:{size:11}},border:{display:false}}
+      }
+    }
+  });
+
+  const annoSorted = Object.entries(anno).sort((a,b)=>+a[0]-+b[0]);
+  new Chart(document.getElementById('c-anno'),{
+    type:'bar',
+    data:{
+      labels:annoSorted.map(e=>e[0]),
+      datasets:[{data:annoSorted.map(e=>e[1]),backgroundColor:ANNO_BG,borderColor:ANNO_BORDER,borderWidth:1.5,borderRadius:4,borderSkipped:false}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:TEXT_COLOR,font:{size:11},autoSkip:false},border:{display:false}},
+        y:{grid:{color:GRID_COLOR},ticks:{color:TEXT_COLOR,font:{size:11},stepSize:1},border:{display:false}}
+      }
+    }
+  });
+}
+
+/* ── FEED ── */
+function buildFeed() {
+  const recent = [...POLICIES].sort((a,b)=>b.anno-a.anno).slice(0,5);
+  document.getElementById('feed').innerHTML = recent.map(p=>`
+    <div class="feed-row" onclick="openModal(${p.id})">
+      <span class="feed-year">${p.anno}</span>
+      <span class="feed-title">${p.titolo}</span>
+      <span class="feed-badge ${STATO_COLORS[p.stato]?.cls||''}">${p.stato}</span>
+    </div>
+  `).join('');
+}
+
+/* ── DATABASE ── */
+function getFilters() {
+  return {
+    q:   document.getElementById('f-search').value.toLowerCase(),
+    liv: document.getElementById('f-livello').value,
+    sta: document.getElementById('f-stato').value,
+    mec: document.getElementById('f-mec').value,
+    ann: document.getElementById('f-anno').value,
+  };
+}
+
+function applyFilters() {
+  const f = getFilters();
+  return POLICIES.filter(p=>{
+    if(f.liv && p.livello!==f.liv) return false;
+    if(f.sta && p.stato!==f.sta) return false;
+    if(f.mec && p.meccanismo!==f.mec) return false;
+    if(f.ann && String(p.anno)!==f.ann) return false;
+    if(f.q) {
+      const hay=(p.titolo+p.sommario+p.regione+p.meccanismo+p.livello).toLowerCase();
+      if(!hay.includes(f.q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderDB() {
+  const list = applyFilters();
+  document.getElementById('results-info').innerHTML =
+    `Mostrando <strong>${list.length}</strong> politi${list.length===1?'ca':'che'}`;
+
+  if(!list.length) {
+    document.getElementById('policy-grid').innerHTML =
+      '<div class="empty">Nessuna politica trovata. Prova ad allargare i filtri.</div>';
+    return;
+  }
+
+  document.getElementById('policy-grid').innerHTML = list.map(p=>`
+    <div class="policy-card" onclick="openModal(${p.id})">
+      <div class="pc-top">
+        <div class="pc-title">${p.titolo}</div>
+        <div class="pc-badges">
+          <span class="badge ${STATO_COLORS[p.stato]?.cls||''}">${p.stato}</span>
+          <span class="badge ${LIVELLO_COLORS[p.livello]?.cls||''}">${p.livello}</span>
+        </div>
+      </div>
+      <div class="pc-meta">${p.meccanismo} · ${p.regione!=='—'?p.regione:'Nazionale/UE'} · ${p.anno}</div>
+      <div class="pc-summary">${p.sommario}</div>
+      <div class="pc-footer">Clicca per aprire la scheda completa →</div>
+    </div>
+  `).join('');
+}
+
+function populateAnnoFilter() {
+  const anni = [...new Set(POLICIES.map(p=>p.anno))].sort((a,b)=>b-a);
+  const sel = document.getElementById('f-anno');
+  anni.forEach(a=>{ const o=document.createElement('option'); o.value=a; o.textContent=a; sel.appendChild(o); });
+}
+
+['f-search','f-livello','f-stato','f-mec','f-anno'].forEach(id=>{
+  document.getElementById(id).addEventListener(id==='f-search'?'input':'change', renderDB);
+});
+document.getElementById('f-clear').addEventListener('click',()=>{
+  ['f-livello','f-stato','f-mec','f-anno'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-search').value='';
+  renderDB();
+});
+
+/* ── MODAL ── */
+function openModal(id) {
+  const p = POLICIES.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('modal-badges').innerHTML =
+    `<span class="badge ${STATO_COLORS[p.stato]?.cls||''}">${p.stato}</span>
+     <span class="badge ${LIVELLO_COLORS[p.livello]?.cls||''}">${p.livello}</span>
+     <span class="badge" style="background:var(--surface2);color:var(--text2)">${p.meccanismo}</span>`;
+  document.getElementById('modal-title').textContent = p.titolo;
+  document.getElementById('modal-meta').textContent =
+    `${p.regione!=='—'?p.regione+' · ':''}${p.anno}`;
+  document.getElementById('modal-summary').textContent = p.sommario;
+  document.getElementById('modal-link').href = p.fonte;
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ── NAV ACTIVE ── */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{ if(window.scrollY>=s.offsetTop-100) cur=s.id; });
+  navLinks.forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+cur));
+},{passive:true});
+
+/* ── INIT ── */
+buildKPI();
+buildCharts();
+buildFeed();
+populateAnnoFilter();
+renderDB();
+</script>
+</body>
+</html>
